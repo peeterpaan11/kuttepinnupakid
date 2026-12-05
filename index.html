@@ -88,11 +88,11 @@ button:focus-visible,a:focus-visible,summary:focus-visible,input:focus-visible{o
 
 /* iPhone'i ja kitsaste ekraanide paigutuse parandus */
 html,body{width:100%;max-width:100%;overflow-x:hidden}
-header{width:100%;left:0;right:0;max-width:none;display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;column-gap:8px}
+header{width:100%;left:0;right:0;max-width:none;display:flex;flex-wrap:nowrap;align-items:center;justify-content:space-between;gap:18px}
 .hero,.features,.gallery,.order-wrap,.faq-section,.feedback-section,.contact,footer{width:100%;max-width:100%}
 .hero-content,.section,.gallery-inner,.features-inner,.order-inner,.faq-inner,.contact-inner{min-width:0}
 @media(max-width:720px){
- header{grid-template-columns:minmax(0,1fr) auto;padding:15px 16px;row-gap:12px}
+ header{display:grid;grid-template-columns:minmax(0,1fr) auto;padding:15px 16px;row-gap:12px}
  .brand{font-size:.68rem;letter-spacing:.09em;white-space:nowrap}
  .header-call{font-size:.68rem;padding:7px 9px;white-space:nowrap}
  .main-nav{grid-column:1/-1;grid-row:2;justify-content:center;gap:25px;margin:0;width:100%}
