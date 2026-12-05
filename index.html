@@ -94,9 +94,10 @@ header{width:100%;left:0;right:0;max-width:none;display:flex;flex-wrap:nowrap;al
 @media(max-width:720px){
  header{display:grid;grid-template-columns:minmax(0,1fr) auto;padding:15px 16px;row-gap:12px}
  .brand{font-size:.68rem;letter-spacing:.09em;white-space:nowrap}
- .header-call{font-size:.68rem;padding:7px 9px;white-space:nowrap}
- .main-nav{grid-column:1/-1;grid-row:2;justify-content:center;gap:25px;margin:0;width:100%}
- .main-nav a{font-size:.84rem}
+ .header-call{display:none}
+ .main-nav{display:flex;grid-column:1/-1;grid-row:2;justify-content:space-between;align-items:center;gap:0;margin:0;width:100%;flex-wrap:nowrap}
+ .main-nav a{font-size:.84rem;white-space:nowrap}
+
  .hero{width:100%;min-height:690px;background-position:58% center}
  .hero-content{width:100%;padding:175px 20px 65px}
  .hero h1{font-size:clamp(2.7rem,11vw,4rem);overflow-wrap:break-word}
