@@ -85,6 +85,28 @@ button:focus-visible,a:focus-visible,summary:focus-visible,input:focus-visible{o
 .feedback-form textarea{resize:vertical;min-height:110px}
 .feedback-form .btn{margin-top:8px;width:100%}
 .feedback-status{margin:4px 0 0;color:var(--forest);font-weight:700;font-size:.9rem}
+
+/* iPhone'i ja kitsaste ekraanide paigutuse parandus */
+html,body{width:100%;max-width:100%;overflow-x:hidden}
+header{width:100%;left:0;right:0;max-width:none;display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;column-gap:8px}
+.hero,.features,.gallery,.order-wrap,.faq-section,.feedback-section,.contact,footer{width:100%;max-width:100%}
+.hero-content,.section,.gallery-inner,.features-inner,.order-inner,.faq-inner,.contact-inner{min-width:0}
+@media(max-width:720px){
+ header{grid-template-columns:minmax(0,1fr) auto;padding:15px 16px;row-gap:12px}
+ .brand{font-size:.68rem;letter-spacing:.09em;white-space:nowrap}
+ .header-call{font-size:.68rem;padding:7px 9px;white-space:nowrap}
+ .main-nav{grid-column:1/-1;grid-row:2;justify-content:center;gap:25px;margin:0;width:100%}
+ .main-nav a{font-size:.84rem}
+ .hero{width:100%;min-height:690px;background-position:58% center}
+ .hero-content{width:100%;padding:175px 20px 65px}
+ .hero h1{font-size:clamp(2.7rem,11vw,4rem);overflow-wrap:break-word}
+ .hero p{font-size:1rem}
+ .section,.gallery-inner{width:calc(100% - 36px);max-width:100%}
+ .features-inner,.contact-inner{width:calc(100% - 36px);max-width:100%}
+ .faq-section,.feedback-section{padding-left:18px;padding-right:18px}
+ .feedback-inner{width:100%;min-width:0}
+ .feedback-form{width:100%;min-width:0}
+}
 </style></head><body>
 <header><a class="brand" href="#" aria-label="Küttepinnupakid avaleht">Küttepinnupakid</a><nav class="main-nav" aria-label="Peamenüü"><a href="#galerii">Pildid</a><a href="#kkk">KKK</a><a href="#tellimine">Tellimine</a></nav><a class="header-call" href="tel:+3725113047">Helista 511 3047</a></header>
 <section class="hero"><div class="hero-content"><div class="eyebrow">Metsakuiv küttematerjal · Jõgevamaa</div><h1>Küttepinnupakid<br>koju kütteks.</h1><p>Metsakuivad küttepinnupakid on hea kütteväärtusega ja praktiline valik kodu kütmiseks. Kompaktsed pakid on mugavad käsitseda ning sobivad ahju ja pliidi kütmiseks.</p><div class="actions"><a class="btn gold" href="#tellimine">Telli küttepinnupakk</a><a class="btn outline" href="tel:+3725113047">☎ 511 3047</a></div></div></section>
