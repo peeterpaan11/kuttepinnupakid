@@ -128,27 +128,109 @@ document.getElementById("cartNav").addEventListener("click",e=>{e.preventDefault
 document.getElementById("backToProducts").addEventListener("click",()=>{cartSection.hidden=true;document.getElementById("tooted").scrollIntoView({behavior:"smooth"})});
 document.querySelectorAll("[data-qty-change]").forEach(button=>button.addEventListener("click",()=>changeQty(button.dataset.qtyChange,Number(button.dataset.delta))));
 document.getElementById("pelletSize").addEventListener("change",()=>{renderCart();resetTransport()});
-async function calculateTransport(){if(!selectedAddress){statusEl.textContent="Kirjuta tarneaadress ja vali see nimekirjast.";return}const thisAddress=selectedAddress;const {cart,total}=renderCart();if(!Object.keys(cart).length){statusEl.textContent="Ostukorv on tühi. Mine tagasi ja vali tooted.";return}statusEl.textContent="Arvutan transpordi hinda…";continueAddress.disabled=true;try{const url="https://router.project-osrm.org/route/v1/driving/"+ORIGIN[0]+","+ORIGIN[1]+";"+thisAddress.longitude+","+thisAddress.latitude+"?overview=false";const response=await fetch(url);if(!response.ok)throw new Error("route");const data=await response.json();if(selectedAddress!==thisAddress)return;if(data.code!=="Ok"||!data.routes?.length)throw new Error("route");routeKm=data.routes[0].distance/1000;delivery=Math.max(50,Math.ceil(routeKm/5)*5);document.getElementById("deliveryCost").textContent=money(delivery);document.getElementById("grandTotal").textContent=money(total+delivery);document.getElementById("chosenAddress").textContent=thisAddress.label;statusEl.textContent="Transport arvutatud.";continueAddress.disabled=false;continueAddress.textContent="Jätka kontaktandmetega"}catch(e){if(selectedAddress!==thisAddress)return;resetTransport();statusEl.textContent="Transpordi arvutamine ebaõnnestus. Vali aadress uuesti või helista 511 3047."}}
+async function calculateTransport(){
+ if(!selectedAddress){statusEl.textContent="Kirjuta tarneaadress ja vali see nimekirjast.";return}
+ const thisAddress=selectedAddress;
+ const {cart,total}=renderCart();
+ if(!Object.keys(cart).length){statusEl.textContent="Ostukorv on tühi. Mine tagasi ja vali tooted.";return}
+ statusEl.textContent="Arvutan transpordi hinda…";
+ continueAddress.disabled=true;
+ const coords=ORIGIN[0]+","+ORIGIN[1]+";"+thisAddress.longitude+","+thisAddress.latitude;
+ const urls=[
+  "https://router.project-osrm.org/route/v1/driving/"+coords+"?overview=false",
+  "https://routing.openstreetmap.de/routed-car/route/v1/driving/"+coords+"?overview=false"
+ ];
+ let route=null;
+ for(const url of urls){
+  try{
+   const controller=new AbortController();
+   const timer=setTimeout(()=>controller.abort(),9000);
+   const response=await fetch(url,{signal:controller.signal});
+   clearTimeout(timer);
+   if(!response.ok)continue;
+   const data=await response.json();
+   if(data.code==="Ok"&&data.routes&&data.routes.length){route=data.routes[0];break}
+  }catch(error){}
+  if(selectedAddress!==thisAddress)return;
+ }
+ if(selectedAddress!==thisAddress)return;
+ if(!route){resetTransport();statusEl.textContent="Teekonna arvutamine ei õnnestunud. Proovi aadressi uuesti.";return}
+ routeKm=route.distance/1000;
+ delivery=Math.max(50,Math.ceil(routeKm/5)*5);
+ document.getElementById("deliveryCost").textContent=money(delivery);
+ document.getElementById("grandTotal").textContent=money(total+delivery);
+ document.getElementById("chosenAddress").textContent=thisAddress.label;
+ statusEl.textContent="Transport arvutatud.";
+ continueAddress.disabled=false;
+ continueAddress.textContent="Jätka kontaktandmetega";
+}
 continueAddress.addEventListener("click",()=>{if(!selectedAddress||delivery===null){statusEl.textContent="Vali aadress ja oota transpordihinna arvutamist.";return}const {cart}=renderCart();if(!Object.keys(cart).length){statusEl.textContent="Ostukorv on tühi. Mine tagasi ja vali tooted.";return}addressStep.hidden=true;detailsStep.hidden=false;document.getElementById("stepAddress").classList.remove("active");document.getElementById("stepDetails").classList.add("active");document.getElementById("detailsStatus").textContent="Kontrolli tellimuse kokkuvõtet ja esita tellimus.";detailsStep.scrollIntoView({behavior:"smooth",block:"center"})});
 document.getElementById("changeAddress").addEventListener("click",()=>{detailsStep.hidden=true;addressStep.hidden=false;document.getElementById("stepAddress").classList.add("active");document.getElementById("stepDetails").classList.remove("active");addressInput.focus()});
 async function searchAddress(query){
- query=query.trim();if(query.length<3){suggestions.replaceChildren();suggestions.hidden=true;return}
- const id=++requestCounter;statusEl.textContent="Otsin aadresse…";
- const providers=[
-  async()=>{const r=await fetch("https://photon.komoot.io/api/?q="+encodeURIComponent(query+" Estonia")+"&limit=10&lang=en",{headers:{"Accept":"application/json"}});if(!r.ok)throw Error();const d=await r.json();return(d.features||[]).filter(f=>f.geometry?.coordinates&&(!f.properties?.countrycode||f.properties.countrycode==="EE")).map(f=>{const p=f.properties||{};return{label:[p.name,p.street,p.housenumber,p.city||p.town||p.village,p.county].filter(Boolean).filter((v,i,a)=>a.indexOf(v)===i).join(", "),longitude:+f.geometry.coordinates[0],latitude:+f.geometry.coordinates[1]}})},
-  async()=>{const r=await fetch("https://geocoding-api.open-meteo.com/v1/search?name="+encodeURIComponent(query)+"&count=10&language=et&format=json");if(!r.ok)throw Error();const d=await r.json();return(d.results||[]).filter(f=>f.country_code==="EE").map(f=>({label:[f.name,f.admin2,f.admin1].filter(Boolean).filter((v,i,a)=>a.indexOf(v)===i).join(", "),longitude:+f.longitude,latitude:+f.latitude}))},
-  async()=>{const r=await fetch("https://nominatim.openstreetmap.org/search?format=jsonv2&addressdetails=1&limit=10&country=Estonia&q="+encodeURIComponent(query),{headers:{"Accept":"application/json"}});if(!r.ok)throw Error();const d=await r.json();return d.map(f=>({label:f.display_name,longitude:+f.lon,latitude:+f.lat}))}
- ];
+ query=query.trim();
+ if(query.length<2){suggestions.replaceChildren();suggestions.hidden=true;return}
+ const id=++requestCounter;
+ statusEl.textContent="Otsin aadresse…";
+ const clean=arr=>arr.filter(Boolean).filter((v,i,a)=>a.indexOf(v)===i);
+ const photonUrl="https://photon.komoot.io/api/?q="+encodeURIComponent(query+" Estonia")+"&limit=8&lang=en&lat=58.6&lon=26.5";
+ const nominatimUrl="https://nominatim.openstreetmap.org/search?format=jsonv2&addressdetails=1&limit=8&countrycodes=ee&q="+encodeURIComponent(query);
+ async function photon(){
+  const controller=new AbortController(),timer=setTimeout(()=>controller.abort(),4500);
+  try{
+   const response=await fetch(photonUrl,{signal:controller.signal,headers:{"Accept":"application/json"}});
+   if(!response.ok)throw Error("Photon");
+   const data=await response.json();
+   return(data.features||[]).filter(f=>f.geometry&&f.geometry.coordinates&&(!f.properties?.countrycode||String(f.properties.countrycode).toUpperCase()==="EE")).map(f=>{
+    const p=f.properties||{};
+    const label=clean([p.name,p.housenumber,p.street,p.city||p.town||p.village||p.locality,p.county]).join(", ");
+    return{label,longitude:Number(f.geometry.coordinates[0]),latitude:Number(f.geometry.coordinates[1])};
+   }).filter(x=>x.label&&Number.isFinite(x.longitude)&&Number.isFinite(x.latitude));
+  }finally{clearTimeout(timer)}
+ }
+ async function nominatim(){
+  const controller=new AbortController(),timer=setTimeout(()=>controller.abort(),5500);
+  try{
+   const response=await fetch(nominatimUrl,{signal:controller.signal,headers:{"Accept":"application/json"}});
+   if(!response.ok)throw Error("Nominatim");
+   const data=await response.json();
+   return data.map(f=>{
+    const p=f.address||{};
+    const label=clean([p.road,p.house_number,p.hamlet||p.village||p.town||p.city||p.municipality,p.county]).join(", ")||f.display_name;
+    return{label,longitude:Number(f.lon),latitude:Number(f.lat)};
+   }).filter(x=>x.label&&Number.isFinite(x.longitude)&&Number.isFinite(x.latitude));
+  }finally{clearTimeout(timer)}
+ }
  let results=[];
- for(const provider of providers){try{results=await Promise.race([provider(),new Promise((_,reject)=>setTimeout(()=>reject(Error("timeout")),9000))]);if(results.length)break}catch(e){}}
+ try{results=await photon()}catch(error){}
+ if(!results.length){
+  try{results=await nominatim()}catch(error){}
+ }
  if(id!==requestCounter||addressInput.value.trim()!==query)return;
  suggestions.replaceChildren();
- results=results.filter(f=>Number.isFinite(f.latitude)&&Number.isFinite(f.longitude));
- if(!results.length){suggestions.hidden=true;statusEl.textContent="Aadressi ei leitud. Sisesta täpsem aadress või proovi mõne hetke pärast uuesti.";return}
- results.slice(0,10).forEach(result=>{const button=document.createElement("button");button.type="button";button.textContent=result.label;button.addEventListener("pointerdown",e=>e.preventDefault());button.addEventListener("click",()=>{selectedAddress={label:result.label,latitude:result.latitude,longitude:result.longitude};addressInput.value=result.label;suggestions.replaceChildren();suggestions.hidden=true;resetTransport();calculateTransport()});suggestions.append(button)});
- suggestions.hidden=false;statusEl.textContent="Vali nimekirjast õige tarneaadress.";
+ if(!results.length){
+  suggestions.hidden=true;
+  statusEl.textContent="Aadressi ei leitud. Kirjuta vähemalt tänav ja asula või proovi täpsemat aadressi.";
+  return;
+ }
+ results.slice(0,8).forEach(result=>{
+  const button=document.createElement("button");
+  button.type="button";
+  button.textContent=result.label;
+  button.addEventListener("pointerdown",e=>e.preventDefault());
+  button.addEventListener("click",()=>{
+   selectedAddress={label:result.label,latitude:result.latitude,longitude:result.longitude};
+   addressInput.value=result.label;
+   suggestions.replaceChildren();
+   suggestions.hidden=true;
+   resetTransport();
+   calculateTransport();
+  });
+  suggestions.append(button);
+ });
+ suggestions.hidden=false;
+ statusEl.textContent="Vali õige aadress nimekirjast.";
 }
-addressInput.addEventListener("input",()=>{clearTimeout(searchTimer);selectedAddress=null;requestCounter++;resetTransport();const q=addressInput.value;searchTimer=setTimeout(()=>searchAddress(q),400)});
+addressInput.addEventListener("input",()=>{clearTimeout(searchTimer);selectedAddress=null;requestCounter++;resetTransport();const q=addressInput.value;searchTimer=setTimeout(()=>searchAddress(q),220)});
 form.addEventListener("submit",async e=>{e.preventDefault();if(!form.reportValidity())return;const {cart,total}=renderCart();if(!Object.keys(cart).length){document.getElementById("detailsStatus").textContent="Ostukorv on tühi.";return}if(!selectedAddress||delivery===null||routeKm===null){document.getElementById("detailsStatus").textContent="Vali tarneaadress ja arvuta transport uuesti.";detailsStep.hidden=true;addressStep.hidden=false;return}const data=new FormData(form),wood=cart.pinnud?document.getElementById("woodType").value:"Ei kohaldu",pelletSize=cart.pellet?document.getElementById("pelletSize").value+" mm":"Ei kohaldu";const payload={name:data.get("name"),email:data.get("email"),phone:data.get("phone"),address:selectedAddress.label,wood_type:wood,pellet_size:pelletSize,products:Object.entries(cart).map(([k,q])=>productLabel(k)+" × "+q+" ("+money(prices[k]*q)+")").join("; "),goods_total:total,route_distance_km:routeKm.toFixed(1),delivery_cost:delivery,total:total+delivery};submitBtn.disabled=true;submitBtn.textContent="Saadan tellimust…";document.getElementById("detailsStatus").textContent="Saadan tellimust…";try{await fetch("https://hook.eu1.make.com/r8o1eod2j2l9gd382pc31aey1kr2961v",{method:"POST",mode:"no-cors",headers:{"Content-Type":"application/x-www-form-urlencoded;charset=UTF-8"},body:new URLSearchParams({order:JSON.stringify(payload)}).toString()});form.hidden=true;const success=document.createElement("div");success.className="success";success.setAttribute("role","status");success.textContent="Aitäh tellimast! Teie tellimus on edastatud. Teiega võetakse ühendust.";form.after(success);success.scrollIntoView({behavior:"smooth",block:"center"})}catch(err){document.getElementById("detailsStatus").textContent="Tellimuse saatmine ebaõnnestus. Kontrolli internetiühendust ja proovi uuesti või helista 511 3047.";submitBtn.disabled=false;submitBtn.textContent="Proovi uuesti saata"}});
 document.getElementById("showMoreGallery").addEventListener("click",()=>{const grid=document.querySelector(".gallery-grid");const expanded=grid.classList.toggle("expanded");const button=document.getElementById("showMoreGallery");button.textContent=expanded?"Näita vähem":"Kuva rohkem";button.setAttribute("aria-expanded",String(expanded))});
 document.querySelectorAll(".gallery-grid a").forEach(link=>link.addEventListener("click",e=>{e.preventDefault();const img=link.querySelector("img");document.getElementById("lightboxImage").src=img.src;document.getElementById("lightboxImage").alt=img.alt;document.getElementById("lightbox").classList.add("open");document.body.style.overflow="hidden"}));
